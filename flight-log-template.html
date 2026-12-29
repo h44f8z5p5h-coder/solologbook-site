@@ -1,0 +1,99 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Free Flight Log CSV Template &amp; 8710 Totals Calculator — SoloLogbook</title>
+<meta name="description" content="Download a free pilot flight-log CSV template and add up your 8710-style totals (total, PIC, cross-country, night, instrument) right in your browser. Nothing is uploaded.">
+<style>
+body{margin:0;font-family:-apple-system,system-ui,sans-serif;background:#eef4fa;color:#14273d;line-height:1.55}
+main{max-width:760px;margin:0 auto;padding:32px 20px 64px}
+h1{font-size:28px;margin:0 0 6px}h2{font-size:19px;margin:28px 0 8px}
+.sub{color:#5a718c}
+.card{background:#fff;border:1px solid #d3e2f0;border-radius:16px;padding:18px;margin:14px 0}
+button{font:inherit;border:none;border-radius:12px;padding:11px 18px;background:#0b5fa5;color:#fff;font-weight:600;cursor:pointer}
+textarea,input{font:inherit;width:100%;padding:10px;border:1.5px solid #d3e2f0;border-radius:10px;margin:4px 0 10px;box-sizing:border-box}
+table{width:100%;border-collapse:collapse;font-size:14px}td,th{padding:6px 4px;border-bottom:1px solid #d3e2f0;text-align:left}
+td.num{text-align:right}
+a{color:#0b5fa5}footer{color:#5a718c;font-size:13px;margin-top:36px}
+code{background:#e3edf7;padding:1px 5px;border-radius:5px;font-size:13px}
+</style>
+</head>
+<body>
+<main>
+<h1>Free flight log CSV template &amp; 8710 totals calculator</h1>
+<div class="sub">For student pilots, private pilots and CFIs keeping a spreadsheet logbook — or moving between logbook apps. Everything runs in your browser; nothing is uploaded.</div>
+
+<div class="card">
+<h2 style="margin-top:0">1. Download the template</h2>
+<p>A clean CSV with the columns checkrides and paperwork actually ask about: date, aircraft type, tail number, route, total/PIC/SIC/dual/instruction-given/cross-country/day/night/instrument time, takeoffs and landings by day and night, approaches, holds and remarks. Two example rows included — delete them and start logging.</p>
+<button onclick="downloadTemplate()">Download flight-log-template.csv</button>
+<p class="sub">Tip: keep dates as <code>YYYY-MM-DD</code> and times in decimal hours (<code>1.4</code>), and any logbook app (including SoloLogbook) can import it later.</p>
+</div>
+
+<div class="card">
+<h2 style="margin-top:0">2. Add up your totals</h2>
+<p>Paste CSV rows in the template format (header row included) and get 8710-style totals instantly:</p>
+<textarea id="csv" rows="8" placeholder="date,aircraftType,tail,from,to,total,pic,..."></textarea>
+<button onclick="calc()">Calculate totals</button>
+<div id="out" style="margin-top:12px"></div>
+</div>
+
+<div class="card">
+<h2 style="margin-top:0">Keeping the logbook itself</h2>
+<p><b>SoloLogbook</b> is a local-first iOS pilot logbook for GA, student pilots and CFIs: import your MyFlightbook/LogTen/ForeFlight history, log flights, see 90-day and instrument currency record counts, track medical and flight-review expirations — and export CSV/PDF any time, with or without a subscription. Your records are never locked.</p>
+<p><a href="index.html">Learn more about SoloLogbook</a></p>
+</div>
+
+<p class="sub">This calculator is a record-keeping aid only. Verify every number against your own records before signing any form, check the current FAR text (for example 14 CFR 61.51 and 61.57), and confirm with your instructor or examiner. The FAA does not certify or endorse logbook apps or calculators.</p>
+
+<footer>SoloLogbook · Coming soon to the App Store — no store link yet. Support: <a href="mailto:ewan042626@gmail.com">ewan042626@gmail.com</a></footer>
+</main>
+<script>
+var HEADER="date,aircraftType,tail,from,to,total,pic,sic,dualReceived,instructionGiven,crossCountry,day,night,actualInstr,simInstr,takeoffDay,takeoffNight,landDay,landNight,approaches,holds,notes";
+function downloadTemplate(){
+  var rows=[HEADER,
+   "2026-01-05,C172S,N12345,KPAO,KSQL,1.4,1.4,0,0,0,0,1.4,0,0,0.4,3,0,3,0,1,0,Pattern work + practice ILS",
+   "2026-01-12,C172S,N12345,KPAO,KMRY,2.1,2.1,0,0,0,2.1,1.6,0.5,0,0,1,0,0,1,0,0,Coastal cross-country"];
+  var blob=new Blob([rows.join("\n")+"\n"],{type:"text/csv"});
+  var a=document.createElement("a");
+  a.href=URL.createObjectURL(blob);a.download="flight-log-template.csv";a.click();
+}
+function parseCSV(text){
+  var rows=[],row=[],cur="",q=false;
+  for(var i=0;i<text.length;i++){var ch=text[i];
+    if(q){if(ch==='"'){if(text[i+1]==='"'){cur+='"';i++}else q=false}else cur+=ch}
+    else if(ch==='"')q=true;
+    else if(ch===","){row.push(cur);cur=""}
+    else if(ch==="\n"||ch==="\r"){if(ch==="\r"&&text[i+1]==="\n")i++;row.push(cur);cur="";if(row.length>1||row[0])rows.push(row);row=[]}
+    else cur+=ch}
+  row.push(cur);if(row.length>1||row[0])rows.push(row);
+  return rows;
+}
+function calc(){
+  var rows=parseCSV(document.getElementById("csv").value.trim());
+  var out=document.getElementById("out");
+  if(rows.length<2){out.innerHTML="<p>Paste the header row plus at least one flight row.</p>";return}
+  var head=rows[0].map(function(s){return s.trim()});
+  function idx(name){return head.indexOf(name)}
+  var fields=[["total","Total flight time"],["pic","Pilot in command (PIC)"],["sic","Second in command (SIC)"],
+   ["dualReceived","Dual received"],["instructionGiven","Instruction given (CFI)"],
+   ["crossCountry","Cross-country"],["night","Night"],["day","Day"],
+   ["actualInstr","Actual instrument"],["simInstr","Simulated instrument"]];
+  var sums={},flights=0,app=0,ld=0,ln=0;
+  rows.slice(1).forEach(function(r){
+    if(!r[idx("date")])return;flights++;
+    fields.forEach(function(f){var v=parseFloat(r[idx(f[0])]);if(!isNaN(v))sums[f[0]]=(sums[f[0]]||0)+v});
+    app+=parseFloat(r[idx("approaches")])||0;
+    ld+=parseFloat(r[idx("landDay")])||0;ln+=parseFloat(r[idx("landNight")])||0;
+  });
+  var html="<table>"+fields.map(function(f){
+    return "<tr><td>"+f[1]+"</td><td class='num'>"+((Math.round((sums[f[0]]||0)*10)/10).toFixed(1))+"</td></tr>"}).join("")+
+   "<tr><td>Instrument approaches</td><td class='num'>"+app+"</td></tr>"+
+   "<tr><td>Landings (day / night)</td><td class='num'>"+ld+" / "+ln+"</td></tr>"+
+   "<tr><td>Flights</td><td class='num'>"+flights+"</td></tr></table>";
+  out.innerHTML=html;
+}
+</script>
+</body>
+</html>
